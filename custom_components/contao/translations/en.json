@@ -1,0 +1,42 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Add Contao website",
+                "description": "The website needs the Contao Home Assistant bundle and a configured token.",
+                "data": {
+                    "url": "Website address",
+                    "token": "Token",
+                    "name": "Display name"
+                },
+                "data_description": {
+                    "url": "For example www.example.org. Without a protocol, HTTPS is used.",
+                    "token": "The value of HOME_ASSISTANT_TOKEN in your Contao installation.",
+                    "name": "Optional. If left empty, the domain is used."
+                }
+            },
+            "reauth_confirm": {
+                "title": "New token required",
+                "description": "The website {url} rejected the token.",
+                "data": {
+                    "token": "Token"
+                },
+                "data_description": {
+                    "token": "The value of HOME_ASSISTANT_TOKEN in your Contao installation."
+                }
+            }
+        },
+        "error": {
+            "cannot_connect": "Cannot connect. Check the address; redirects are not followed.",
+            "invalid_auth": "The token was rejected.",
+            "not_found": "No interface found at this address. Is the bundle installed?",
+            "not_configured": "No token is configured in Contao.",
+            "unsupported_version": "The bundle and this integration do not match. Please update both."
+        },
+        "abort": {
+            "already_configured": "This website is already set up.",
+            "reauth_successful": "The new token has been saved.",
+            "unique_id_mismatch": "This address now belongs to a different Contao installation. Remove the entry and add the website again."
+        }
+    }
+}

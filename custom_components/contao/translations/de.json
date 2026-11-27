@@ -1,0 +1,42 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Contao-Website hinzufügen",
+                "description": "Die Website benötigt das Contao Home Assistant Bundle und ein konfiguriertes Token.",
+                "data": {
+                    "url": "Adresse der Website",
+                    "token": "Token",
+                    "name": "Anzeigename"
+                },
+                "data_description": {
+                    "url": "Zum Beispiel www.example.org. Ohne Angabe des Protokolls wird HTTPS verwendet.",
+                    "token": "Der Wert von HOME_ASSISTANT_TOKEN in deiner Contao-Installation.",
+                    "name": "Optional. Ohne Eingabe wird die Domain verwendet."
+                }
+            },
+            "reauth_confirm": {
+                "title": "Neues Token erforderlich",
+                "description": "Die Website {url} hat das Token abgelehnt.",
+                "data": {
+                    "token": "Token"
+                },
+                "data_description": {
+                    "token": "Der Wert von HOME_ASSISTANT_TOKEN in deiner Contao-Installation."
+                }
+            }
+        },
+        "error": {
+            "cannot_connect": "Keine Verbindung. Prüfe die Adresse; Weiterleitungen werden nicht verfolgt.",
+            "invalid_auth": "Das Token wurde abgelehnt.",
+            "not_found": "Unter dieser Adresse gibt es keine Schnittstelle. Ist das Bundle installiert?",
+            "not_configured": "In Contao ist kein Token konfiguriert.",
+            "unsupported_version": "Bundle und Integration passen nicht zusammen. Bitte aktualisiere beide."
+        },
+        "abort": {
+            "already_configured": "Diese Website ist bereits eingerichtet.",
+            "reauth_successful": "Das neue Token wurde gespeichert.",
+            "unique_id_mismatch": "Unter dieser Adresse läuft jetzt eine andere Contao-Installation. Entferne den Eintrag und füge die Website neu hinzu."
+        }
+    }
+}

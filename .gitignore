@@ -1,0 +1,9 @@
+#
+# @copyright  Softleister 2026
+# @package    ha-contao
+# @license    MIT
+# @see        https://github.com/do-while/ha-contao
+#
+
+__pycache__/
+*.pyc
