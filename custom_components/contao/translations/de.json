@@ -38,5 +38,18 @@
             "reauth_successful": "Das neue Token wurde gespeichert.",
             "unique_id_mismatch": "Unter dieser Adresse läuft jetzt eine andere Contao-Installation. Entferne den Eintrag und füge die Website neu hinzu."
         }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Einstellungen",
+                "data": {
+                    "update_interval": "Abfrageintervall"
+                },
+                "data_description": {
+                    "update_interval": "Abstand zwischen zwei Abfragen der Website in Minuten."
+                }
+            }
+        }
     }
 }

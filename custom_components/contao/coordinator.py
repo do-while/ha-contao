@@ -6,6 +6,7 @@
 #
 """Fetch the status of a Contao website."""
 
+from datetime import timedelta
 import logging
 from typing import Any
 
@@ -18,7 +19,14 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import API_PATH, API_VERSION, DOMAIN, REQUEST_TIMEOUT, UPDATE_INTERVAL
+from .const import (
+    API_PATH,
+    API_VERSION,
+    CONF_UPDATE_INTERVAL,
+    DEFAULT_UPDATE_INTERVAL,
+    DOMAIN,
+    REQUEST_TIMEOUT,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -104,12 +112,16 @@ class ContaoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, config_entry: ContaoConfigEntry) -> None:
         """Initialize the coordinator."""
+        minutes = config_entry.options.get(
+            CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
+        )
+
         super().__init__(
             hass,
             _LOGGER,
             config_entry=config_entry,
             name=DOMAIN,
-            update_interval=UPDATE_INTERVAL,
+            update_interval=timedelta(minutes=minutes),
         )
 
     async def _async_update_data(self) -> dict[str, Any]:

@@ -7,7 +7,7 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 ## Features
 
 - One sensor for each shared and active member group, showing its number of active members
-- Polls the website every 5 minutes
+- Polls the website every 5 minutes, adjustable for each website
 - Several websites can be added
 - Setup in the user interface, in English and German
 
@@ -30,6 +30,10 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 To add another website, add a further entry in the same way.
 
 Without a protocol, HTTPS is used. Redirects are not followed, so enter the final address of the website, for example with or without `www`. For a local test installation you can enter an address starting with `http://`, but then the token is sent in plain text.
+
+## Settings
+
+Select **Configure** (gear icon) on the entry of a website to change the polling interval, from 1 to 1440 minutes. The default is 5 minutes.
 
 ## Entities
 

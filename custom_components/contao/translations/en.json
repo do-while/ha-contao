@@ -38,5 +38,18 @@
             "reauth_successful": "The new token has been saved.",
             "unique_id_mismatch": "This address now belongs to a different Contao installation. Remove the entry and add the website again."
         }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Settings",
+                "data": {
+                    "update_interval": "Polling interval"
+                },
+                "data_description": {
+                    "update_interval": "Minutes between two requests to the website."
+                }
+            }
+        }
     }
 }
