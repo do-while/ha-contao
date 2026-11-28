@@ -31,12 +31,32 @@
             "invalid_auth": "The token was rejected.",
             "not_found": "No interface found at this address. Is the bundle installed?",
             "not_configured": "No token is configured in Contao.",
-            "unsupported_version": "The bundle and this integration do not match. Please update both."
+            "unsupported_version": "The bundle and this integration do not match. Please update both.",
+            "maintenance": "The website is in maintenance mode. Please try again later."
         },
         "abort": {
             "already_configured": "This website is already set up.",
             "reauth_successful": "The new token has been saved.",
             "unique_id_mismatch": "This address now belongs to a different Contao installation. Remove the entry and add the website again."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "maintenance": { "name": "Maintenance mode" }
+        },
+        "sensor": {
+            "php_version": { "name": "PHP version" },
+            "database_version": { "name": "Database version" },
+            "contao_version": { "name": "Contao version" },
+            "last_cron": { "name": "Last cron run" },
+            "unpublished_comments": { "name": "Unpublished comments" },
+            "database_size": { "name": "Database size" },
+            "database_connections": { "name": "Database connections" },
+            "database_max_connections": { "name": "Maximum database connections" },
+            "database_running_queries": { "name": "Running database queries" },
+            "load_1": { "name": "Server load 1 minute" },
+            "load_5": { "name": "Server load 5 minutes" },
+            "load_15": { "name": "Server load 15 minutes" }
         }
     },
     "options": {

@@ -7,6 +7,7 @@
 """Fetch the status of a Contao website."""
 
 from datetime import timedelta
+import json
 import logging
 from typing import Any
 
@@ -63,6 +64,41 @@ class ContaoVersionError(ContaoError):
     reason = "unsupported_version"
 
 
+class ContaoMaintenanceError(ContaoError):
+    """The whole website is in maintenance mode."""
+
+    reason = "maintenance"
+
+
+# Part of the maintenance page which Contao answers with
+MAINTENANCE_MARKER = "Contao Open Source CMS"
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    """Return the value if it is an object, otherwise an empty one."""
+    return value if isinstance(value, dict) else {}
+
+
+def _normalize(data: dict[str, Any]) -> dict[str, Any]:
+    """Drop everything which does not have the expected format."""
+    return {
+        **data,
+        "maintenance_page": False,
+        "member_groups": {
+            group_id: group
+            for group_id, group in _as_dict(data.get("member_groups")).items()
+            if isinstance(group, dict)
+            and isinstance(group.get("name"), str)
+            and type(group.get("active")) is int
+        },
+        "system": {
+            name: block
+            for name, block in _as_dict(data.get("system")).items()
+            if isinstance(block, dict)
+        },
+    }
+
+
 async def async_fetch_status(
     hass: HomeAssistant, url: str, token: str
 ) -> dict[str, Any]:
@@ -78,12 +114,17 @@ async def async_fetch_status(
             allow_redirects=False,
         ) as response:
             status = response.status
-            try:
-                data = await response.json(content_type=None)
-            except ValueError:
-                data = None
+            body = await response.text(errors="replace")
     except (ClientError, TimeoutError, ValueError) as err:
         raise ContaoError(str(err)) from err
+
+    try:
+        data = json.loads(body)
+    except ValueError:
+        data = None
+
+    if status == 503 and MAINTENANCE_MARKER in body:
+        raise ContaoMaintenanceError
 
     if status == 401:
         raise ContaoAuthError
@@ -99,10 +140,10 @@ async def async_fetch_status(
     if data["api_version"] != API_VERSION:
         raise ContaoVersionError
 
-    if not data.get("instance_id") or not isinstance(data.get("member_groups"), dict):
+    if not isinstance(data.get("instance_id"), str) or not data["instance_id"]:
         raise ContaoError("Incomplete response")
 
-    return data
+    return _normalize(data)
 
 
 class ContaoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -135,5 +176,8 @@ class ContaoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except ContaoAuthError as err:
             # Starts the dialog asking for a new token
             raise ConfigEntryAuthFailed from err
+        except ContaoMaintenanceError:
+            # No values, but the maintenance sensor has to stay available
+            return {"maintenance_page": True, "member_groups": {}, "system": {}}
         except ContaoError as err:
             raise UpdateFailed(f"{err.reason} {err}".strip()) from err

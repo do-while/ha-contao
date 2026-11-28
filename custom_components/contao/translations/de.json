@@ -31,12 +31,32 @@
             "invalid_auth": "Das Token wurde abgelehnt.",
             "not_found": "Unter dieser Adresse gibt es keine Schnittstelle. Ist das Bundle installiert?",
             "not_configured": "In Contao ist kein Token konfiguriert.",
-            "unsupported_version": "Bundle und Integration passen nicht zusammen. Bitte aktualisiere beide."
+            "unsupported_version": "Bundle und Integration passen nicht zusammen. Bitte aktualisiere beide.",
+            "maintenance": "Die Website ist im Wartungsmodus. Bitte versuche es später noch einmal."
         },
         "abort": {
             "already_configured": "Diese Website ist bereits eingerichtet.",
             "reauth_successful": "Das neue Token wurde gespeichert.",
             "unique_id_mismatch": "Unter dieser Adresse läuft jetzt eine andere Contao-Installation. Entferne den Eintrag und füge die Website neu hinzu."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "maintenance": { "name": "Wartungsmodus" }
+        },
+        "sensor": {
+            "php_version": { "name": "PHP-Version" },
+            "database_version": { "name": "Datenbankversion" },
+            "contao_version": { "name": "Contao-Version" },
+            "last_cron": { "name": "Letzter Cron-Lauf" },
+            "unpublished_comments": { "name": "Nicht freigegebene Kommentare" },
+            "database_size": { "name": "Datenbankgröße" },
+            "database_connections": { "name": "Datenbankverbindungen" },
+            "database_max_connections": { "name": "Maximale Datenbankverbindungen" },
+            "database_running_queries": { "name": "Laufende Datenbankabfragen" },
+            "load_1": { "name": "Serverlast 1 Minute" },
+            "load_5": { "name": "Serverlast 5 Minuten" },
+            "load_15": { "name": "Serverlast 15 Minuten" }
         }
     },
     "options": {

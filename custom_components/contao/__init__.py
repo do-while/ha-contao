@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import ContaoConfigEntry, ContaoCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ContaoConfigEntry) -> bool:

@@ -6,18 +6,157 @@
 #
 """Sensors of the Contao integration."""
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.const import CONF_URL
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
-from .const import DOMAIN
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import EntityCategory, UnitOfInformation
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
 from .coordinator import ContaoConfigEntry, ContaoCoordinator
+from .entity import ContaoEntity
 
 # The coordinator does all requests
 PARALLEL_UPDATES = 0
+
+
+def _text(value: Any) -> str | None:
+    """Return a non-empty text, shortened to the maximum length of a state."""
+    return value[:255] if isinstance(value, str) and value else None
+
+
+def _count(value: Any) -> int | None:
+    """Return a whole number which is not negative."""
+    return value if type(value) is int and value >= 0 else None
+
+
+def _number(value: Any) -> float | None:
+    """Return a number."""
+    return value if type(value) in (int, float) else None
+
+
+def _timestamp(value: Any) -> datetime | None:
+    """Return a point in time including its time zone."""
+    try:
+        parsed = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+    return parsed if parsed.tzinfo else None
+
+
+@dataclass(frozen=True, kw_only=True)
+class ContaoSensorDescription(SensorEntityDescription):
+    """Where a value is found in the system status and how it is checked."""
+
+    block: str
+    field: str
+    convert: Callable[[Any], Any]
+
+
+def _version(key: str, field: str, icon: str) -> ContaoSensorDescription:
+    """Describe a version number."""
+    return ContaoSensorDescription(
+        key=key,
+        translation_key=key,
+        block="versions",
+        field=field,
+        convert=_text,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon=icon,
+    )
+
+
+def _measurement(
+    key: str, block: str, field: str, icon: str, **kwargs: Any
+) -> ContaoSensorDescription:
+    """Describe a value which changes over time."""
+    return ContaoSensorDescription(
+        key=key,
+        translation_key=key,
+        block=block,
+        field=field,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon=icon,
+        **{"convert": _count, **kwargs},
+    )
+
+
+SYSTEM_SENSORS: tuple[ContaoSensorDescription, ...] = (
+    _version("php_version", "php", "mdi:language-php"),
+    _version("database_version", "database", "mdi:database-cog"),
+    _version("contao_version", "contao", "mdi:web"),
+    ContaoSensorDescription(
+        key="last_cron",
+        translation_key="last_cron",
+        block="contao",
+        field="last_cron",
+        convert=_timestamp,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        icon="mdi:clock-check-outline",
+    ),
+    _measurement(
+        "unpublished_comments",
+        "contao",
+        "unpublished_comments",
+        "mdi:comment-alert-outline",
+    ),
+    _measurement(
+        "database_size",
+        "database",
+        "size_bytes",
+        "mdi:database",
+        device_class=SensorDeviceClass.DATA_SIZE,
+        native_unit_of_measurement=UnitOfInformation.BYTES,
+        suggested_unit_of_measurement=UnitOfInformation.MEGABYTES,
+        suggested_display_precision=1,
+    ),
+    _measurement(
+        "database_connections",
+        "database",
+        "connections",
+        "mdi:database-arrow-right",
+    ),
+    _measurement(
+        "database_max_connections",
+        "database",
+        "max_connections",
+        "mdi:database-lock",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    _measurement(
+        "database_running_queries",
+        "database",
+        "running_queries",
+        "mdi:database-search",
+    ),
+    *(
+        _measurement(
+            key,
+            "server",
+            key,
+            "mdi:gauge",
+            convert=_number,
+            suggested_display_precision=2,
+        )
+        for key in ("load_1", "load_5", "load_15")
+    ),
+)
+
+
+def _system_value(data: dict[str, Any], description: ContaoSensorDescription) -> Any:
+    """Return the checked value, or None if it is not available."""
+    block = data["system"].get(description.block, {})
+
+    return description.convert(block.get(description.field))
 
 
 async def async_setup_entry(
@@ -25,52 +164,53 @@ async def async_setup_entry(
     entry: ContaoConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Create one sensor per shared member group."""
+    """Create sensors for all values which the website provides."""
     coordinator = entry.runtime_data
     known: set[str] = set()
 
     @callback
-    def async_add_new_groups() -> None:
-        """Add sensors for groups which have not been seen yet."""
-        new = coordinator.data["member_groups"].keys() - known
+    def async_add_new_sensors() -> None:
+        """Add sensors for values which have not been seen yet."""
+        new: list[SensorEntity] = []
+
+        for group_id in coordinator.data["member_groups"]:
+            key = f"member_group_{group_id}"
+
+            if key not in known:
+                known.add(key)
+                new.append(ContaoMemberGroupSensor(coordinator, group_id))
+
+        for description in SYSTEM_SENSORS:
+            if (
+                description.key not in known
+                and _system_value(coordinator.data, description) is not None
+            ):
+                known.add(description.key)
+                new.append(ContaoSystemSensor(coordinator, description))
 
         if new:
-            known.update(new)
-            async_add_entities(
-                ContaoMemberGroupSensor(coordinator, group_id) for group_id in new
-            )
+            async_add_entities(new)
 
-    async_add_new_groups()
-    entry.async_on_unload(coordinator.async_add_listener(async_add_new_groups))
+    async_add_new_sensors()
+    entry.async_on_unload(coordinator.async_add_listener(async_add_new_sensors))
 
 
-class ContaoMemberGroupSensor(CoordinatorEntity[ContaoCoordinator], SensorEntity):
+class ContaoMemberGroupSensor(ContaoEntity, SensorEntity):
     """Number of active members of a member group."""
 
-    _attr_has_entity_name = True
     _attr_icon = "mdi:account-group"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: ContaoCoordinator, group_id: str) -> None:
         """Initialize the sensor."""
-        super().__init__(coordinator)
-        entry = coordinator.config_entry
+        super().__init__(coordinator, f"member_group_{group_id}")
 
         self._group_id = group_id
         self._attr_name = coordinator.data["member_groups"][group_id]["name"]
-        self._attr_unique_id = f"{entry.unique_id}_member_group_{group_id}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id)},
-            name=entry.title,
-            manufacturer="Contao",
-            sw_version=coordinator.data.get("contao_version"),
-            configuration_url=f"{entry.data[CONF_URL]}/contao",
-            entry_type=DeviceEntryType.SERVICE,
-        )
 
     @property
     def available(self) -> bool:
-        """Return False if the group is no longer shared."""
+        """Return False if the group is not provided."""
         return super().available and self._group_id in self.coordinator.data["member_groups"]
 
     @property
@@ -79,3 +219,26 @@ class ContaoMemberGroupSensor(CoordinatorEntity[ContaoCoordinator], SensorEntity
         group = self.coordinator.data["member_groups"].get(self._group_id)
 
         return group["active"] if group else None
+
+
+class ContaoSystemSensor(ContaoEntity, SensorEntity):
+    """One value of the system status."""
+
+    entity_description: ContaoSensorDescription
+
+    def __init__(
+        self, coordinator: ContaoCoordinator, description: ContaoSensorDescription
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def available(self) -> bool:
+        """Return False if the value is not provided."""
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> Any:
+        """Return the value."""
+        return _system_value(self.coordinator.data, self.entity_description)

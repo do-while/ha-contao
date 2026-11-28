@@ -7,6 +7,7 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 ## Features
 
 - One sensor for each shared and active member group, showing its number of active members
+- Sensors for the shared system status and a maintenance mode sensor
 - Polls the website every 5 minutes, adjustable for each website
 - Several websites can be added
 - Setup in the user interface, in English and German
@@ -44,6 +45,26 @@ Each website appears as a device with one sensor per member group. The sensor is
 | A group is shared or activated | A new sensor appears with the next update |
 | A group is deactivated or no longer shared | Its sensor becomes unavailable |
 | A group is renamed | The new name is used after reloading the integration |
+
+### System status
+
+Which values are available depends on the areas selected in the Contao settings and on what the host allows to read.
+
+| Area | Entities |
+|---|---|
+| Versions | PHP version, database version, Contao version |
+| Contao | Last cron run, unpublished comments |
+| Database | Database size, connections, maximum connections, running queries |
+| Server | Server load over 1, 5 and 15 minutes |
+
+- An entity is only created once its value has been provided.
+- If a value disappears later, its entity becomes unavailable until the value returns.
+
+### Maintenance mode
+
+This sensor always exists. It is on while the maintenance mode of the whole installation (Contao Manager) is active, recognised by the Contao maintenance page with status `503`. All other entities are unavailable then. It is also on while the maintenance mode of a website root is active, if the Contao status is shared.
+
+A customised maintenance page which does not contain `Contao Open Source CMS` is treated as unreachable.
 
 ## Changing token or address
 
