@@ -1,6 +1,7 @@
 {
     "domain": "contao",
     "name": "Contao",
+    "categories": ["diy_makers.web_data_connectors"],
     "codeowners": ["@do-while"],
     "config_flow": true,
     "documentation": "https://github.com/do-while/ha-contao",

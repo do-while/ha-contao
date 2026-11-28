@@ -10,7 +10,7 @@
                     "name": "Anzeigename"
                 },
                 "data_description": {
-                    "url": "Zum Beispiel www.example.org. Ohne Angabe des Protokolls wird HTTPS verwendet.",
+                    "url": "Domain oder Adresse deiner Website. Ohne Angabe des Protokolls wird HTTPS verwendet.",
                     "token": "Der Wert von HOME_ASSISTANT_TOKEN in deiner Contao-Installation.",
                     "name": "Optional. Ohne Eingabe wird die Domain verwendet."
                 }
