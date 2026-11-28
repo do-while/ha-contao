@@ -173,13 +173,25 @@ async def async_setup_entry(
         """Add sensors for values which have not been seen yet."""
         new: list[SensorEntity] = []
 
-        for sensor_class in (ContaoMemberGroupSensor, ContaoNewsletterSensor):
+        for sensor_class in (
+            ContaoMemberGroupSensor,
+            ContaoNewsletterSensor,
+            ContaoFormSubmissionsSensor,
+        ):
             for item_id in coordinator.data[sensor_class.section]:
                 key = f"{sensor_class.prefix}_{item_id}"
 
                 if key not in known:
                     known.add(key)
                     new.append(sensor_class(coordinator, item_id))
+
+        # Only for forms which have received something
+        for item_id, form in coordinator.data["forms"].items():
+            key = f"form_last_submission_{item_id}"
+
+            if key not in known and _timestamp(form.get("last_submission")):
+                known.add(key)
+                new.append(ContaoLastSubmissionSensor(coordinator, item_id))
 
         for description in SYSTEM_SENSORS:
             if (
@@ -260,6 +272,55 @@ class ContaoNewsletterSensor(ContaoCountSensor):
         self._attr_translation_placeholders = {
             "channel": coordinator.data[self.section][item_id]["name"]
         }
+
+
+class ContaoFormSubmissionsSensor(ContaoCountSensor):
+    """Number of submissions of a form."""
+
+    _attr_icon = "mdi:form-select"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_translation_key = "form_submissions"
+
+    section = "forms"
+    field = "submissions"
+    prefix = "form_submissions"
+
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, item_id)
+
+        self._attr_translation_placeholders = {
+            "form": coordinator.data[self.section][item_id]["name"]
+        }
+
+
+class ContaoLastSubmissionSensor(ContaoEntity, SensorEntity):
+    """Time of the last submission of a form."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:calendar-clock"
+    _attr_translation_key = "form_last_submission"
+
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, f"form_last_submission_{item_id}")
+
+        self._item_id = item_id
+        self._attr_translation_placeholders = {
+            "form": coordinator.data["forms"][item_id]["name"]
+        }
+
+    @property
+    def available(self) -> bool:
+        """Return False if the time is not provided."""
+        return super().available and self.native_value is not None
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the time of the last submission."""
+        form = self.coordinator.data["forms"].get(self._item_id, {})
+
+        return _timestamp(form.get("last_submission"))
 
 
 class ContaoSystemSensor(ContaoEntity, SensorEntity):

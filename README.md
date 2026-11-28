@@ -8,6 +8,7 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 
 - One sensor for each shared and active member group, showing its number of active members
 - One sensor for each shared newsletter channel, showing its number of active subscribers
+- For each shared form the number of submissions and the time of the last one
 - Sensors for the shared system status and a maintenance mode sensor
 - Polls the website every 5 minutes, adjustable for each website
 - Several websites can be added
@@ -50,6 +51,29 @@ Each website appears as a device with one sensor per member group. The sensor is
 ### Newsletter channels
 
 Each shared channel appears as a sensor named *Newsletter* followed by the name of the channel. Like the group sensors it appears automatically and becomes unavailable if the channel is no longer provided.
+
+### Forms
+
+Each shared form has a sensor with the number of submissions. A second sensor with the time of the last submission appears as soon as something has been submitted. A new submission is noticed with the next update.
+
+Example of an automation which sends a notification. Replace the entity with your own:
+
+```yaml
+alias: Contact form used
+triggers:
+  - trigger: state
+    entity_id: sensor.example_org_form_contact_submissions
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state is not none
+         and trigger.from_state.state | int(-1) >= 0
+         and trigger.to_state.state | int(-1) > trigger.from_state.state | int(-1) }}
+actions:
+  - action: notify.notify
+    data:
+      message: The contact form of the website has been used.
+```
 
 ### System status
 

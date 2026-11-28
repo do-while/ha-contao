@@ -47,6 +47,8 @@
         "sensor": {
             "member_group": { "name": "Mitgliedergruppe {group}" },
             "newsletter": { "name": "Newsletter {channel}" },
+            "form_submissions": { "name": "Formular {form} Einsendungen" },
+            "form_last_submission": { "name": "Formular {form} letzte Einsendung" },
             "php_version": { "name": "PHP-Version" },
             "database_version": { "name": "Datenbankversion" },
             "contao_version": { "name": "Contao-Version" },
