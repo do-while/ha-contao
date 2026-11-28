@@ -79,18 +79,24 @@ def _as_dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _counted_items(value: Any, field: str) -> dict[str, Any]:
+    """Return the items which have a name and a count in the given field."""
+    return {
+        item_id: item
+        for item_id, item in _as_dict(value).items()
+        if isinstance(item, dict)
+        and isinstance(item.get("name"), str)
+        and type(item.get(field)) is int
+    }
+
+
 def _normalize(data: dict[str, Any]) -> dict[str, Any]:
     """Drop everything which does not have the expected format."""
     return {
         **data,
         "maintenance_page": False,
-        "member_groups": {
-            group_id: group
-            for group_id, group in _as_dict(data.get("member_groups")).items()
-            if isinstance(group, dict)
-            and isinstance(group.get("name"), str)
-            and type(group.get("active")) is int
-        },
+        "member_groups": _counted_items(data.get("member_groups"), "active"),
+        "newsletters": _counted_items(data.get("newsletters"), "subscribers"),
         "system": {
             name: block
             for name, block in _as_dict(data.get("system")).items()
@@ -178,6 +184,6 @@ class ContaoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise ConfigEntryAuthFailed from err
         except ContaoMaintenanceError:
             # No values, but the maintenance sensor has to stay available
-            return {"maintenance_page": True, "member_groups": {}, "system": {}}
+            return {**_normalize({}), "maintenance_page": True}
         except ContaoError as err:
             raise UpdateFailed(f"{err.reason} {err}".strip()) from err

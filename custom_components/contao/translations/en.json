@@ -45,6 +45,8 @@
             "maintenance": { "name": "Maintenance mode" }
         },
         "sensor": {
+            "member_group": { "name": "Member group {group}" },
+            "newsletter": { "name": "Newsletter {channel}" },
             "php_version": { "name": "PHP version" },
             "database_version": { "name": "Database version" },
             "contao_version": { "name": "Contao version" },

@@ -7,6 +7,7 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 ## Features
 
 - One sensor for each shared and active member group, showing its number of active members
+- One sensor for each shared newsletter channel, showing its number of active subscribers
 - Sensors for the shared system status and a maintenance mode sensor
 - Polls the website every 5 minutes, adjustable for each website
 - Several websites can be added
@@ -38,13 +39,17 @@ Select **Configure** (gear icon) on the entry of a website to change the polling
 
 ## Entities
 
-Each website appears as a device with one sensor per member group. The sensor is named after the group, and its state is the number of active members.
+Each website appears as a device with one sensor per member group. The sensor is named *Member group* followed by the name of the group, and its state is the number of active members.
 
 | Change in Contao | Effect in Home Assistant |
 |---|---|
 | A group is shared or activated | A new sensor appears with the next update |
 | A group is deactivated or no longer shared | Its sensor becomes unavailable |
 | A group is renamed | The new name is used after reloading the integration |
+
+### Newsletter channels
+
+Each shared channel appears as a sensor named *Newsletter* followed by the name of the channel. Like the group sensors it appears automatically and becomes unavailable if the channel is no longer provided.
 
 ### System status
 

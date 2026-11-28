@@ -173,12 +173,13 @@ async def async_setup_entry(
         """Add sensors for values which have not been seen yet."""
         new: list[SensorEntity] = []
 
-        for group_id in coordinator.data["member_groups"]:
-            key = f"member_group_{group_id}"
+        for sensor_class in (ContaoMemberGroupSensor, ContaoNewsletterSensor):
+            for item_id in coordinator.data[sensor_class.section]:
+                key = f"{sensor_class.prefix}_{item_id}"
 
-            if key not in known:
-                known.add(key)
-                new.append(ContaoMemberGroupSensor(coordinator, group_id))
+                if key not in known:
+                    known.add(key)
+                    new.append(sensor_class(coordinator, item_id))
 
         for description in SYSTEM_SENSORS:
             if (
@@ -195,30 +196,70 @@ async def async_setup_entry(
     entry.async_on_unload(coordinator.async_add_listener(async_add_new_sensors))
 
 
-class ContaoMemberGroupSensor(ContaoEntity, SensorEntity):
-    """Number of active members of a member group."""
+class ContaoCountSensor(ContaoEntity, SensorEntity):
+    """Count of one item, for example the members of a group."""
 
-    _attr_icon = "mdi:account-group"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: ContaoCoordinator, group_id: str) -> None:
-        """Initialize the sensor."""
-        super().__init__(coordinator, f"member_group_{group_id}")
+    section: str  # Part of the data which lists the items
+    field: str  # Field of an item which holds the count
+    prefix: str  # Start of the unique ID
 
-        self._group_id = group_id
-        self._attr_name = coordinator.data["member_groups"][group_id]["name"]
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, f"{self.prefix}_{item_id}")
+
+        self._item_id = item_id
 
     @property
     def available(self) -> bool:
-        """Return False if the group is not provided."""
-        return super().available and self._group_id in self.coordinator.data["member_groups"]
+        """Return False if the item is not provided."""
+        return super().available and self.native_value is not None
 
     @property
     def native_value(self) -> int | None:
-        """Return the number of active members."""
-        group = self.coordinator.data["member_groups"].get(self._group_id)
+        """Return the count."""
+        item = self.coordinator.data[self.section].get(self._item_id)
 
-        return group["active"] if group else None
+        return item[self.field] if item else None
+
+
+class ContaoMemberGroupSensor(ContaoCountSensor):
+    """Number of active members of a member group."""
+
+    _attr_icon = "mdi:account-group"
+    _attr_translation_key = "member_group"
+
+    section = "member_groups"
+    field = "active"
+    prefix = "member_group"
+
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, item_id)
+
+        self._attr_translation_placeholders = {
+            "group": coordinator.data[self.section][item_id]["name"]
+        }
+
+
+class ContaoNewsletterSensor(ContaoCountSensor):
+    """Number of active subscribers of a newsletter channel."""
+
+    _attr_icon = "mdi:email-newsletter"
+    _attr_translation_key = "newsletter"
+
+    section = "newsletters"
+    field = "subscribers"
+    prefix = "newsletter"
+
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, item_id)
+
+        self._attr_translation_placeholders = {
+            "channel": coordinator.data[self.section][item_id]["name"]
+        }
 
 
 class ContaoSystemSensor(ContaoEntity, SensorEntity):
