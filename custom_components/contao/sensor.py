@@ -177,6 +177,7 @@ async def async_setup_entry(
             ContaoMemberGroupSensor,
             ContaoNewsletterSensor,
             ContaoFormSubmissionsSensor,
+            ContaoCounterSensor,
         ):
             for item_id in coordinator.data[sensor_class.section]:
                 key = f"{sensor_class.prefix}_{item_id}"
@@ -292,6 +293,23 @@ class ContaoFormSubmissionsSensor(ContaoCountSensor):
         self._attr_translation_placeholders = {
             "form": coordinator.data[self.section][item_id]["name"]
         }
+
+
+class ContaoCounterSensor(ContaoCountSensor):
+    """Counter defined in the configuration of the website."""
+
+    _attr_icon = "mdi:counter"
+
+    section = "counters"
+    field = "count"
+    prefix = "counter"
+
+    def __init__(self, coordinator: ContaoCoordinator, item_id: str) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, item_id)
+
+        # The label is chosen on the website, so it is used as it is
+        self._attr_name = coordinator.data[self.section][item_id]["name"]
 
 
 class ContaoLastSubmissionSensor(ContaoEntity, SensorEntity):

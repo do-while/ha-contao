@@ -98,6 +98,7 @@ def _normalize(data: dict[str, Any]) -> dict[str, Any]:
         "member_groups": _counted_items(data.get("member_groups"), "active"),
         "newsletters": _counted_items(data.get("newsletters"), "subscribers"),
         "forms": _counted_items(data.get("forms"), "submissions"),
+        "counters": _counted_items(data.get("counters"), "count"),
         "system": {
             name: block
             for name, block in _as_dict(data.get("system")).items()

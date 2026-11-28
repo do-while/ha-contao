@@ -9,6 +9,7 @@ Shows data of a [Contao](https://contao.org) website in [Home Assistant](https:/
 - One sensor for each shared and active member group, showing its number of active members
 - One sensor for each shared newsletter channel, showing its number of active subscribers
 - For each shared form the number of submissions and the time of the last one
+- One sensor for each counter defined in the configuration of the website
 - Sensors for the shared system status and a maintenance mode sensor
 - Polls the website every 5 minutes, adjustable for each website
 - Several websites can be added
@@ -74,6 +75,10 @@ actions:
     data:
       message: The contact form of the website has been used.
 ```
+
+### Own counters
+
+Each counter defined in the website's `config.yaml` appears as a sensor named after its label. See the bundle documentation for the configuration. A new label is used after reloading the integration. Changing the key of a counter creates a new sensor.
 
 ### System status
 
