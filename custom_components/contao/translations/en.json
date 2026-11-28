@@ -30,7 +30,7 @@
             "cannot_connect": "Cannot connect. Check the address; redirects are not followed.",
             "invalid_auth": "The token was rejected.",
             "not_found": "No interface found at this address. Is the bundle installed?",
-            "not_configured": "No token is configured in Contao.",
+            "not_configured": "No token of at least 32 characters is configured in Contao.",
             "unsupported_version": "The bundle and this integration do not match. Please update both.",
             "maintenance": "The website is in maintenance mode. Please try again later."
         },
@@ -68,12 +68,24 @@
             "init": {
                 "title": "Settings",
                 "data": {
-                    "update_interval": "Polling interval"
+                    "update_interval": "Polling interval",
+                    "write_token": "Write token",
+                    "entities": "Send to the website"
                 },
                 "data_description": {
-                    "update_interval": "Minutes between two requests to the website."
+                    "update_interval": "Minutes between two requests to the website.",
+                    "write_token": "The value of HOME_ASSISTANT_WRITE_TOKEN in your Contao installation. If empty, nothing is sent.\n\n⚠️ Warning: Selected values may be published on the website. Locations, addresses, appointments or presence can be sensors too, for example the location sensor of the mobile app. Do not select anything which reveals something about persons or whether you are at home.",
+                    "entities": "The website keeps exactly the values selected here."
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Cannot connect to the website.",
+            "invalid_auth": "The write token was rejected.",
+            "not_found": "The website cannot receive values. Update the bundle.",
+            "not_configured": "No write token of at least 32 characters is configured in Contao, or it equals the read token.",
+            "remove_failed": "The values could not be removed from the website. Saving again removes the token nevertheless; then delete the values in the Contao back end.",
+            "maintenance": "The website is in maintenance mode. Please try again later."
         }
     }
 }

@@ -21,6 +21,8 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_NAME, CONF_TOKEN, CONF_URL
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -31,13 +33,18 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     API_PATH,
+    CONF_ENTITIES,
     CONF_UPDATE_INTERVAL,
+    CONF_WRITE_TOKEN,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    MIN_VALIDITY,
+    SEND_DOMAINS,
 )
 from .coordinator import ContaoError, async_fetch_status
+from .sender import async_send_states
 
 TOKEN_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -61,6 +68,10 @@ OPTIONS_SCHEMA = vol.Schema(
                 unit_of_measurement="min",
                 mode=NumberSelectorMode.BOX,
             )
+        ),
+        vol.Optional(CONF_WRITE_TOKEN): TOKEN_SELECTOR,
+        vol.Optional(CONF_ENTITIES, default=[]): EntitySelector(
+            EntitySelectorConfig(domain=SEND_DOMAINS, multiple=True)
         ),
     }
 )
@@ -159,22 +170,66 @@ class ContaoConfigFlow(ConfigFlow, domain=DOMAIN):
 class ContaoOptionsFlow(OptionsFlowWithReload):
     """Change the settings of a website; the entry is reloaded afterwards."""
 
+    _removal_failed = False
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the polling interval."""
+        """Ask for the polling interval and what is sent to the website."""
+        options = self.config_entry.options
+        errors: dict[str, str] = {}
+
         if user_input is not None:
             minutes = int(user_input[CONF_UPDATE_INTERVAL])
+            token = user_input.get(CONF_WRITE_TOKEN, "").strip()
 
-            return self.async_create_entry(data={CONF_UPDATE_INTERVAL: minutes})
+            # A new token is checked before it is saved
+            if token and token != options.get(CONF_WRITE_TOKEN):
+                try:
+                    await async_send_states(
+                        self.hass,
+                        self.config_entry.data[CONF_URL],
+                        token,
+                        MIN_VALIDITY,
+                        [],
+                    )
+                except ContaoError as err:
+                    errors["base"] = err.reason
 
-        current = self.config_entry.options.get(
-            CONF_UPDATE_INTERVAL, DEFAULT_UPDATE_INTERVAL
-        )
+            # Without the token nothing can be removed later, so do it now
+            old_token = options.get(CONF_WRITE_TOKEN)
+
+            if not token and old_token and not self._removal_failed:
+                try:
+                    await async_send_states(
+                        self.hass,
+                        self.config_entry.data[CONF_URL],
+                        old_token,
+                        MIN_VALIDITY,
+                        [],
+                        [],
+                    )
+                except ContaoError:
+                    # Saving a second time goes ahead nevertheless
+                    self._removal_failed = True
+                    errors["base"] = "remove_failed"
+
+            if not errors:
+                return self.async_create_entry(
+                    data={
+                        CONF_UPDATE_INTERVAL: minutes,
+                        CONF_WRITE_TOKEN: token,
+                        CONF_ENTITIES: user_input.get(CONF_ENTITIES, []),
+                    }
+                )
+
+        suggested = user_input or {
+            CONF_UPDATE_INTERVAL: DEFAULT_UPDATE_INTERVAL,
+            **options,
+        }
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, {CONF_UPDATE_INTERVAL: current}
-            ),
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, suggested),
+            errors=errors,
         )

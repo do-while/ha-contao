@@ -30,7 +30,7 @@
             "cannot_connect": "Keine Verbindung. Prüfe die Adresse; Weiterleitungen werden nicht verfolgt.",
             "invalid_auth": "Das Token wurde abgelehnt.",
             "not_found": "Unter dieser Adresse gibt es keine Schnittstelle. Ist das Bundle installiert?",
-            "not_configured": "In Contao ist kein Token konfiguriert.",
+            "not_configured": "In Contao ist kein Token mit mindestens 32 Zeichen konfiguriert.",
             "unsupported_version": "Bundle und Integration passen nicht zusammen. Bitte aktualisiere beide.",
             "maintenance": "Die Website ist im Wartungsmodus. Bitte versuche es später noch einmal."
         },
@@ -68,12 +68,24 @@
             "init": {
                 "title": "Einstellungen",
                 "data": {
-                    "update_interval": "Abfrageintervall"
+                    "update_interval": "Abfrageintervall",
+                    "write_token": "Schreib-Token",
+                    "entities": "An die Website senden"
                 },
                 "data_description": {
-                    "update_interval": "Abstand zwischen zwei Abfragen der Website in Minuten."
+                    "update_interval": "Abstand zwischen zwei Abfragen der Website in Minuten.",
+                    "write_token": "Der Wert von HOME_ASSISTANT_WRITE_TOKEN in deiner Contao-Installation. Leer: Es wird nichts gesendet.\n\n⚠️ Achtung: Ausgewählte Werte können auf der Website veröffentlicht werden. Auch Standorte, Adressen, Termine oder Anwesenheit können Sensoren sein, etwa der Standort-Sensor der Handy-App. Wähle nichts aus, was etwas über Personen oder deine Anwesenheit verrät.",
+                    "entities": "Die Website behält genau die hier gewählten Werte."
                 }
             }
+        },
+        "error": {
+            "cannot_connect": "Keine Verbindung zur Website.",
+            "invalid_auth": "Das Schreib-Token wurde abgelehnt.",
+            "not_found": "Die Website kann keine Werte empfangen. Aktualisiere das Bundle.",
+            "not_configured": "In Contao ist kein Schreib-Token mit mindestens 32 Zeichen konfiguriert, oder es gleicht dem Lese-Token.",
+            "remove_failed": "Die Werte konnten nicht von der Website entfernt werden. Beim erneuten Speichern wird das Token trotzdem gelöscht; die Werte musst du dann im Contao-Backend löschen.",
+            "maintenance": "Die Website ist im Wartungsmodus. Bitte versuche es später noch einmal."
         }
     }
 }

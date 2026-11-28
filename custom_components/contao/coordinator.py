@@ -7,11 +7,12 @@
 """Fetch the status of a Contao website."""
 
 from datetime import timedelta
+from itertools import islice
 import json
 import logging
 from typing import Any
 
-from aiohttp import ClientError, ClientTimeout
+from aiohttp import ClientError, ClientResponse, ClientTimeout
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_TOKEN, CONF_URL
@@ -26,6 +27,11 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     DEFAULT_UPDATE_INTERVAL,
     DOMAIN,
+    MAX_COUNT,
+    MAX_ID,
+    MAX_ITEMS,
+    MAX_RESPONSE_BYTES,
+    MAX_TEXT,
     REQUEST_TIMEOUT,
 )
 
@@ -81,13 +87,31 @@ def _as_dict(value: Any) -> dict[str, Any]:
 
 def _counted_items(value: Any, field: str) -> dict[str, Any]:
     """Return the items which have a name and a count in the given field."""
-    return {
-        item_id: item
+    items = (
+        (item_id, {**item, "name": item["name"][:MAX_TEXT]})
         for item_id, item in _as_dict(value).items()
-        if isinstance(item, dict)
+        if len(item_id) <= MAX_ID
+        and isinstance(item, dict)
         and isinstance(item.get("name"), str)
         and type(item.get(field)) is int
-    }
+        and 0 <= item[field] <= MAX_COUNT
+    )
+
+    return dict(islice(items, MAX_ITEMS))
+
+
+async def async_read_body(response: ClientResponse) -> str:
+    """Return the body of a response, unless it is too large."""
+    body = bytearray()
+
+    # Counted after decompression, piece by piece
+    async for chunk in response.content.iter_chunked(65536):
+        body += chunk
+
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise ContaoError("Response too large")
+
+    return body.decode("utf-8", errors="replace")
 
 
 def _normalize(data: dict[str, Any]) -> dict[str, Any]:
@@ -122,13 +146,14 @@ async def async_fetch_status(
             allow_redirects=False,
         ) as response:
             status = response.status
-            body = await response.text(errors="replace")
+            body = await async_read_body(response)
     except (ClientError, TimeoutError, ValueError) as err:
         raise ContaoError(str(err)) from err
 
     try:
         data = json.loads(body)
-    except ValueError:
+    except (ValueError, RecursionError):
+        # RecursionError: nested far too deeply
         data = None
 
     if status == 503 and MAINTENANCE_MARKER in body:
@@ -148,7 +173,9 @@ async def async_fetch_status(
     if data["api_version"] != API_VERSION:
         raise ContaoVersionError
 
-    if not isinstance(data.get("instance_id"), str) or not data["instance_id"]:
+    instance_id = data.get("instance_id")
+
+    if not isinstance(instance_id, str) or not 0 < len(instance_id) <= MAX_ID:
         raise ContaoError("Incomplete response")
 
     return _normalize(data)

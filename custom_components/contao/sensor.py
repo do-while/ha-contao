@@ -9,6 +9,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+import math
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -21,6 +22,7 @@ from homeassistant.const import EntityCategory, UnitOfInformation
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import MAX_COUNT, MAX_ENTITIES, MAX_TEXT
 from .coordinator import ContaoConfigEntry, ContaoCoordinator
 from .entity import ContaoEntity
 
@@ -30,17 +32,21 @@ PARALLEL_UPDATES = 0
 
 def _text(value: Any) -> str | None:
     """Return a non-empty text, shortened to the maximum length of a state."""
-    return value[:255] if isinstance(value, str) and value else None
+    return value[:MAX_TEXT] if isinstance(value, str) and value else None
 
 
 def _count(value: Any) -> int | None:
-    """Return a whole number which is not negative."""
-    return value if type(value) is int and value >= 0 else None
+    """Return a whole number which is not negative and not absurdly large."""
+    return value if type(value) is int and 0 <= value <= MAX_COUNT else None
 
 
 def _number(value: Any) -> float | None:
-    """Return a number."""
-    return value if type(value) in (int, float) else None
+    """Return a finite number of a reasonable size."""
+    if type(value) not in (int, float) or not -MAX_COUNT <= value <= MAX_COUNT:
+        return None
+
+    # Rules out "NaN", which passes every comparison as False
+    return value if math.isfinite(value) else None
 
 
 def _timestamp(value: Any) -> datetime | None:
@@ -202,8 +208,11 @@ async def async_setup_entry(
                 known.add(description.key)
                 new.append(ContaoSystemSensor(coordinator, description))
 
-        if new:
-            async_add_entities(new)
+        # A website which keeps inventing new entries must not flood Home Assistant
+        free = MAX_ENTITIES - (len(known) - len(new))
+
+        if new and free > 0:
+            async_add_entities(new[:free])
 
     async_add_new_sensors()
     entry.async_on_unload(coordinator.async_add_listener(async_add_new_sensors))

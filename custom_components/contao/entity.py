@@ -10,7 +10,7 @@ from homeassistant.const import CONF_URL
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, MAX_TEXT
 from .coordinator import ContaoCoordinator
 
 
@@ -35,4 +35,4 @@ class ContaoEntity(CoordinatorEntity[ContaoCoordinator]):
 
         # Unknown while the website is in maintenance mode
         if version := coordinator.data.get("contao_version"):
-            self._attr_device_info["sw_version"] = str(version)
+            self._attr_device_info["sw_version"] = str(version)[:MAX_TEXT]
